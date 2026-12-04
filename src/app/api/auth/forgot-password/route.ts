@@ -5,6 +5,7 @@ import { User } from "@/models/User";
 import { forgotPasswordSchema } from "@/validations/auth";
 import { apiError, apiSuccess, handleApiError } from "@/lib/api-response";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { sendPasswordResetEmail } from "@/lib/email";
 
 export async function POST(req: NextRequest) {
   try {
@@ -31,11 +32,20 @@ export async function POST(req: NextRequest) {
       user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
       await user.save();
 
-      // In production, send resetToken via email provider (Resend/SendGrid/SMTP).
-      if (process.env.NODE_ENV !== "production") {
-        console.log(
-          `[DEV PASSWORD RESET] Email: ${user.email} | Reset URL: ${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/reset-password?token=${resetToken}`
-        );
+      const appUrl =
+        req.nextUrl.origin ||
+        process.env.NEXT_PUBLIC_APP_URL ||
+        "http://localhost:3000";
+      const resetUrl = `${appUrl}/reset-password?token=${resetToken}`;
+
+      try {
+        await sendPasswordResetEmail({
+          to: user.email,
+          name: user.name,
+          resetUrl,
+        });
+      } catch (mailErr) {
+        console.error("Failed to send password reset email:", mailErr);
       }
     }
 
