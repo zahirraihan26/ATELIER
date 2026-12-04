@@ -63,12 +63,14 @@ export default function TrackOrderPage() {
 
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orderNumber.trim() || !contact.trim()) return;
+    const cleanOrder = orderNumber.trim().replace(/^#/, "");
+    const cleanContact = contact.trim();
+    if (!cleanOrder || !cleanContact) return;
     setLoading(true);
     setError("");
     setResult(null);
     try {
-      const res = await fetch(`/api/orders/track?orderNumber=${encodeURIComponent(orderNumber)}&contact=${encodeURIComponent(contact)}`);
+      const res = await fetch(`/api/orders/track?orderNumber=${encodeURIComponent(cleanOrder)}&contact=${encodeURIComponent(cleanContact)}`);
       const json = await res.json();
       if (res.ok) {
         setResult(json.data.order);
@@ -108,7 +110,7 @@ export default function TrackOrderPage() {
           <input
             type="text"
             value={contact}
-            onChange={(e) => setContact(e.target.value.trim())}
+            onChange={(e) => setContact(e.target.value)}
             placeholder="your@email.com or +8801700000000"
             className="w-full border border-stone-300 bg-white px-4 py-3 text-sm focus:outline-none focus:border-stone-900"
           />
